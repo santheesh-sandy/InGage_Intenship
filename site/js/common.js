@@ -249,7 +249,8 @@ async function start(show) {
     const data = await readSheet();
     const list = build(data);
     const old = data.copied.filter(n => n !== 'log');
-    if (old.length) {
+    // A recent copy of the pipeline's own tab is fine. Older than 8 days means a Friday was missed.
+    if (old.includes('internships') || old.includes('freshers') || (old.length && daysTo(parseDate(data.copyDate)) < -8)) {
       $('notice').textContent = `${old.length === Object.keys(TABS).length - 1 ? 'We can’t reach the live list right now. This is' : 'Some of this list is'} a saved copy from ${data.copyDate}.`;
       $('notice').hidden = false;
     }
