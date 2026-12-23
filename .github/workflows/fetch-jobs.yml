@@ -1,0 +1,26 @@
+name: Fetch jobs
+on:
+  schedule:
+    - cron: '30 3 * * 5' # Friday 9:00 AM in India. GitHub can start it a little late.
+  workflow_dispatch: # adds a "Run workflow" button on the Actions page
+  push:
+    branches: [main]
+    paths: [fetch-jobs.mjs, companies.json, .github/workflows/fetch-jobs.yml]
+permissions:
+  contents: write
+concurrency: fetch-jobs
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: node fetch-jobs.mjs
+      - name: Save the new list
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add site/openings.csv site/data.js update-log.csv
+          git commit -m 'Update openings'
+          git pull --rebase origin main
+          git push

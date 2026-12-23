@@ -1,51 +1,51 @@
-# Internship: website and weekly pipeline
+# Internship: website and automatic job fetcher
 
-A standalone project. It uses no code, login or server from any other project.
+Lists open internships and fresher jobs in India. Nothing needs to be run by hand.
 
-| Part | What it does |
+1. Every Friday at about 9:00 AM IST, GitHub runs `fetch-jobs.mjs` and saves the new list here.
+2. Vercel sees the change and updates the website.
+3. The website also reads the Google Sheet each time it is opened, so edits there show up by themselves.
+
+| File | What it does |
 | --- | --- |
-| `Code.gs` | Runs in Google Sheets every Friday morning and fills the **Active Internships** tab |
-| `site/` | The website. It reads the Google Sheet each time a page opens |
+| `fetch-jobs.mjs` | Collects the openings |
+| `companies.json` | The company job boards it reads |
+| `.github/workflows/fetch-jobs.yml` | The Friday schedule |
+| `site/` | The website |
+| `site/openings.csv` | Every opening collected that is open now. Opens in Excel or Google Sheets |
+| `site/data.js` | The same list, plus a backup of the Google Sheet, for the website |
+| `update-log.csv` | What each run added and closed, and any source that failed |
+| `preview.mjs`, `vercel.json` | Runs the site on a computer; tells Vercel where the site is |
 
-## Set up the weekly pipeline (once)
+## Run it now
 
-1. Open the Google Sheet and go to **Extensions > Apps Script**.
-2. If there is already code there, keep it and add a new script file. Paste in everything from `Code.gs` and save.
-3. Choose `fetchInternships` in the toolbar, click **Run**, and approve Google's permission prompt.
-4. Check the new **Active Internships** and **Update Log** tabs. Your other tabs are not touched.
-5. Choose `createFridayTrigger` and click **Run** once. It then runs every Friday at about 9:00 AM IST.
-   Google can start it up to 15 minutes early or late.
-
-If you ran the earlier version, you can delete its **Auto Internships** tab.
+On GitHub, open **Actions > Fetch jobs > Run workflow**. It takes about a minute.
+To change the schedule, edit the `cron` line in `fetch-jobs.yml`. The time is in UTC, 5:30 behind India.
 
 ## What each run does
 
-- Reads Unstop's public listings and the job boards of the companies in `COMPANIES`.
-- Adds internships that are new. A repeat is skipped by its listing ID, and by role + company + location,
-  so the same job from two sources is added once.
-- Marks a row `Closed` after its last date, or when the company takes the listing down.
-- Leaves rows alone if their source could not be read that week, and names it in **Update Log**.
-- Writes a note in **Update Log** if the Ministry of External Affairs changes its internship notices.
-- If every source fails, changes nothing and marks the run as failed.
-
-You can add columns to the right of **Status**. Keep the first twelve in order, and don't edit **ID**.
+- Adds new openings. The same role, company and location is listed once.
+- Removes an opening after its last date, or when the company takes it down.
+- Keeps a source's openings for up to 30 days if it can't be read, and names it in `update-log.csv`.
+- If most sources fail, changes nothing. GitHub emails the person who last changed the schedule.
+- Notes in `update-log.csv` when the Ministry of External Affairs changes its internship notices.
 
 ## Sources
 
 | Source | Collected? | Why |
 | --- | --- | --- |
-| Company job boards | Yes | Published for this: Greenhouse, Lever, Ashby, SmartRecruiters |
-| Unstop | Yes | Its robots file allows the public listing address. Its terms page could not be read, so check with Unstop before relying on it |
+| Unstop | Internships, and jobs marked for freshers | Its robots file allows the public listing address. Its terms page could not be read, so check with Unstop before relying on it |
+| Company job boards | Internships, and titles such as graduate, trainee or fresher | Published for this: Greenhouse, Lever, Ashby, SmartRecruiters |
 | MEA | Notice changes only | It runs one programme, not a list of openings |
 | AICTE | Link only | Listings load from an address its robots file blocks |
 | Internshala | Link only | Its robots file blocks the internship detail and search pages |
 | LinkedIn, Indeed | Link only | Both forbid automated collection without written permission |
 
-You can still add openings from the link-only sites by hand to the **Internships** tab.
+Openings from the link-only sites can be added by hand to the Google Sheet.
 
 ## Adding a company
 
-Open a job on its careers page and look at the link, then add the name to `COMPANIES` in `Code.gs`:
+Open a job on its careers page and look at the link, then add the name to `companies.json`:
 
 | Link contains | Add the name to |
 | --- | --- |
@@ -54,22 +54,17 @@ Open a job on its careers page and look at the link, then add the name to `COMPA
 | `jobs.ashbyhq.com/<name>/` | `ashby` |
 | `jobs.smartrecruiters.com/<name>/` | `smartrecruiters` |
 
+## Google Sheet
+
+- The site shows the **Internships**, **Fresher Jobs** and **Make Feed** tabs. Keep the tab and column names.
+- Keep the sheet shared as "Anyone with the link: Viewer".
+- **Check before sharing** and **Where I found it** are shown to students, so keep the wording suitable.
+- To see the collected list in the sheet too, add a tab called **Active Internships** and put this in cell A1:
+  `=IMPORTDATA("https://ingageintenship.vercel.app/openings.csv")`
+
 ## Limits
 
-- `Open` means the listing was there at the last check. Nobody has checked the employer or the offer.
-- Many companies don't publish a stipend, so that column can be blank.
-- **Domain** is guessed from the role title.
+- An opening was there at the last check. Nobody has checked the employer or the offer.
+- Many companies don't publish pay. The field shown is guessed from the role title.
 
-## The website
-
-- Shows the **Internships**, **Fresher Jobs** and **Active Internships** tabs, plus internships in **Make Feed**
-  that aren't already listed.
-- Hides an opening after its **Last date**.
-- Shows students the **Check before sharing** and **Where I found it** columns, so keep the wording suitable.
-- Needs the sheet to stay shared as "Anyone with the link: Viewer", with the same tab and column names.
-- Shows `site/saved-copy.js` if the sheet can't be reached. Refresh it now and then with
-  `node update-saved-copy.mjs`.
-
-To see it on this computer, run `node preview.mjs` and open http://localhost:5190.
-To change the name, edit the page titles and the header link in the `site` HTML files, and the title in `site/js/opening.js`.
-To publish it, upload everything inside `site` to any web host.
+To see the site on this computer, run `node preview.mjs` and open http://localhost:5190.

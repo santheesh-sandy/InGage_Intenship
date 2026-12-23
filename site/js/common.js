@@ -1,12 +1,11 @@
-// Shared by every page. Reads the Google Sheet when a page opens, so changes to the sheet show
-// up here without touching the site. The sheet must stay shared as "Anyone with the link: Viewer".
+// Shared by every page. Openings come from data.js, which GitHub refreshes every Friday, and from
+// the Google Sheet, which is read when a page opens so that edits show up here by themselves.
+// The sheet must stay shared as "Anyone with the link: Viewer".
 const SHEET_ID = '1zyoLl4LD04ItGSYkZo5orrUD9txcIcffRbvA4ya0EX4';
 const TABS = {
   internships: { name: 'Internships', has: 'organisation' },
   freshers: { name: 'Fresher Jobs', has: 'experience' },
-  active: { name: 'Active Internships', has: 'first seen', query: "select * where L = 'Open'" },
   feed: { name: 'Make Feed', has: 'apply link' },
-  log: { name: 'Update Log', has: 'open now' },
 };
 const CACHE_MINUTES = 10;
 
@@ -45,8 +44,7 @@ function parseCsv(text) {
   return rows.map(r => Object.fromEntries(head.map((h, i) => [h, (r[i] || '').replace(/\s+/g, ' ').trim()])));
 }
 
-const tabUrl = (tab, format) => `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=${format}&headers=1&sheet=${encodeURIComponent(tab.name)}`
-  + (tab.query ? `&tq=${encodeURIComponent(tab.query)}` : '');
+const tabUrl = (tab, format) => `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=${format}&headers=1&sheet=${encodeURIComponent(tab.name)}`;
 
 function addScript(src, onload, onerror) {
   const s = document.createElement('script');
@@ -80,32 +78,24 @@ function loadTabAsScript(tab) {
   });
 }
 
-const loadCopy = () => new Promise((resolve, reject) => {
-  addScript('saved-copy.js', () => resolve(window.SAVED_COPY), () => reject(new Error('No saved copy')));
+const loadData = () => new Promise((resolve, reject) => {
+  addScript('data.js', () => resolve(window.DATA), () => reject(new Error('No data file')));
 });
 
+/** Gives the live sheet tabs by name, without any that could not be read. */
 async function readSheet() {
   try {
     const kept = JSON.parse(sessionStorage.getItem('sheet'));
-    if (kept && Date.now() - kept.at < CACHE_MINUTES * 60000) return kept;
+    if (kept && Date.now() - kept.at < CACHE_MINUTES * 60000) return kept.tabs;
   } catch { /* nothing kept */ }
   const names = Object.keys(TABS);
   const results = await Promise.allSettled(names.map(n => loadTab(TABS[n])));
-  const data = { at: Date.now(), copied: [] };
-  const missing = names.filter((n, i) => {
-    if (results[i].status === 'fulfilled') data[n] = results[i].value;
-    return results[i].status === 'rejected';
-  });
-  if (missing.length) {
-    const copy = await loadCopy();
-    missing.forEach(n => { data[n] = copy[n] || ''; });
-    data.copied = missing;
-    data.copyDate = copy.date;
-  }
+  const tabs = Object.fromEntries(names.map((n, i) => [n, results[i].value]).filter(t => t[1]));
   // Don't keep a failed load, so reloading the page tries the sheet again.
-  if (missing.includes('internships') || missing.includes('freshers')) return data;
-  try { sessionStorage.setItem('sheet', JSON.stringify(data)); } catch { /* too big or storage is off */ }
-  return data;
+  if (Object.keys(tabs).length === names.length) {
+    try { sessionStorage.setItem('sheet', JSON.stringify({ at: Date.now(), tabs })); } catch { /* too big or storage is off */ }
+  }
+  return tabs;
 }
 
 // ---------- Turning rows into openings ----------
@@ -170,7 +160,7 @@ function toOpening(row, base) {
   const org = row.organisation || row.company;
   const link = webLink(row.link || row['apply link']);
   if (!role || !org || !link) return null;
-  const auto = 'status' in row;
+  const auto = 'first seen' in row;
   const note = auto ? `Listed on ${row.source === 'Unstop' ? 'Unstop' : 'the company’s job board'} when last checked. We haven’t contacted the employer.`
     : row['check before sharing'] || (row.title ? 'Collected automatically from the company’s job board. We haven’t contacted the employer.' : '');
   const last = known(row['last date']);
@@ -195,7 +185,7 @@ function build(data) {
   return [
     ...parseCsv(data.internships).map(r => toOpening(r, 'Internship')),
     ...parseCsv(data.freshers).map(r => toOpening(r, 'Fresher job')),
-    ...parseCsv(data.active).filter(r => r.status === 'Open').map(r => toOpening(r, 'Internship')),
+    ...parseCsv(data.openings).map(r => toOpening(r, r.type)),
     ...parseCsv(data.feed).filter(r => /\b(intern|internship|apprentice|apprenticeship|trainee)\b/i.test(r.title)).map(r => toOpening(r, 'Internship')),
   ].filter(j => {
     if (!j || (j.closes && daysTo(j.closes) < 0) || seen.has(linkKey(j.link) + j.role)) return false;
@@ -243,15 +233,15 @@ $('menu').addEventListener('click', () => {
 const here = location.pathname.split('/').pop() || 'index.html';
 document.querySelectorAll('#nav a:not(.savedlink)').forEach(a => { if (a.getAttribute('href') === here) a.setAttribute('aria-current', 'page'); });
 
-/** Loads the openings, shows a notice if any are from the saved copy, then runs the page. */
+/** Loads the openings, shows a notice if any may be out of date, then runs the page. */
 async function start(show) {
   try {
-    const data = await readSheet();
+    const [copy, sheet] = await Promise.all([loadData(), readSheet()]);
+    const data = { ...copy, ...sheet };
     const list = build(data);
-    const old = data.copied.filter(n => n !== 'log');
-    // A recent copy of the pipeline's own tab is fine. Older than 8 days means a Friday was missed.
-    if (old.includes('internships') || old.includes('freshers') || (old.length && daysTo(parseDate(data.copyDate)) < -8)) {
-      $('notice').textContent = `${old.length === Object.keys(TABS).length - 1 ? 'We can’t reach the live list right now. This is' : 'Some of this list is'} a saved copy from ${data.copyDate}.`;
+    // data.js also holds a copy of the sheet. Say so if it was needed, or if a Friday was missed.
+    if (Object.keys(sheet).length < Object.keys(TABS).length || daysTo(parseDate(data.date)) < -8) {
+      $('notice').textContent = `Some of this list was last updated on ${shortDate(parseDate(data.date))}.`;
       $('notice').hidden = false;
     }
     show(list, data);
