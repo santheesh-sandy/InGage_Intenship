@@ -45,11 +45,18 @@ function parseCsv(text) {
   return rows.map(r => Object.fromEntries(head.map((h, i) => [h, (r[i] || '').replace(/\s+/g, ' ').trim()])));
 }
 
+const tabUrl = (tab, format) => `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=${format}&headers=1&sheet=${encodeURIComponent(tab.name)}`
+  + (tab.query ? `&tq=${encodeURIComponent(tab.query)}` : '');
+
+function addScript(src, onload, onerror) {
+  const s = document.createElement('script');
+  Object.assign(s, { src, onload, onerror });
+  document.head.append(s);
+}
+
 async function loadTab(tab) {
   if (location.protocol === 'file:') return loadTabAsScript(tab);
-  const url = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&headers=1&sheet=${encodeURIComponent(tab.name)}`
-    + (tab.query ? `&tq=${encodeURIComponent(tab.query)}` : '');
-  const res = await fetch(url, { signal: AbortSignal.timeout(15000) });
+  const res = await fetch(tabUrl(tab, 'out:csv'), { signal: AbortSignal.timeout(15000) });
   const text = await res.text();
   // Google sends the first tab if this one doesn't exist, and a web page if the sheet is private.
   if (!res.ok || !text.split('\n')[0].toLowerCase().includes(`"${tab.has}"`)) throw new Error(`Can't read "${tab.name}"`);
@@ -60,7 +67,6 @@ async function loadTab(tab) {
 function loadTabAsScript(tab) {
   return new Promise((resolve, reject) => {
     const done = `sheet_${tab.has.replace(/\W/g, '')}`;
-    const s = document.createElement('script');
     const fail = () => reject(new Error(`Can't read "${tab.name}"`));
     const timer = setTimeout(fail, 15000);
     window[done] = ({ table }) => {
@@ -70,19 +76,12 @@ function loadTabAsScript(tab) {
       resolve([line(table.cols.map(c => c.label)),
         ...table.rows.map(row => line(row.c.map(c => (c ? c.f ?? c.v ?? '' : ''))))].join('\n'));
     };
-    s.onerror = () => { clearTimeout(timer); fail(); };
-    s.src = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=responseHandler:${done}&headers=1&sheet=${encodeURIComponent(tab.name)}`
-      + (tab.query ? `&tq=${encodeURIComponent(tab.query)}` : '');
-    document.head.append(s);
+    addScript(tabUrl(tab, `responseHandler:${done}`), null, () => { clearTimeout(timer); fail(); });
   });
 }
 
 const loadCopy = () => new Promise((resolve, reject) => {
-  const s = document.createElement('script');
-  s.src = 'saved-copy.js';
-  s.onload = () => resolve(window.SAVED_COPY);
-  s.onerror = () => reject(new Error('No saved copy'));
-  document.head.append(s);
+  addScript('saved-copy.js', () => resolve(window.SAVED_COPY), () => reject(new Error('No saved copy')));
 });
 
 async function readSheet() {
@@ -197,7 +196,7 @@ function build(data) {
     ...parseCsv(data.internships).map(r => toOpening(r, 'Internship')),
     ...parseCsv(data.freshers).map(r => toOpening(r, 'Fresher job')),
     ...parseCsv(data.active).filter(r => r.status === 'Open').map(r => toOpening(r, 'Internship')),
-    ...parseCsv(data.feed || '').filter(r => /\b(intern|internship|apprentice|apprenticeship|trainee)\b/i.test(r.title)).map(r => toOpening(r, 'Internship')),
+    ...parseCsv(data.feed).filter(r => /\b(intern|internship|apprentice|apprenticeship|trainee)\b/i.test(r.title)).map(r => toOpening(r, 'Internship')),
   ].filter(j => {
     if (!j || (j.closes && daysTo(j.closes) < 0) || seen.has(linkKey(j.link) + j.role)) return false;
     // Hand-written titles differ from the feed's, so a job's own page counts once whatever the title.

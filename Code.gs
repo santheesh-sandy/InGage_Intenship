@@ -166,9 +166,8 @@ function fetchInternships() {
   });
   append_(sheet, rows);
 
-  const count = source => [...jobs.values()].filter(j => (j.source === 'Unstop') === source).length;
   append_(getSheet_(LOG_TAB, LOG_HEADERS), [[today, String(listed.size), String(rows.length),
-    String(closed), String(count(true)), String(count(false)), failed.join(', '), checkMea_()]]);
+    String(closed), String(unstop.jobs.size), String(boards.jobs.size), failed.join(', '), checkMea_()]]);
   console.log('Added ' + rows.length + ', closed ' + closed + ', open now ' + listed.size +
     (failed.length ? '. Failed: ' + failed.join(', ') : ''));
 }
