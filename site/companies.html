@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Companies hiring | Internship</title>
+<meta name="description" content="Companies with open internships and fresher jobs in India.">
+<meta name="theme-color" content="#5a2350">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Figtree:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="band top">
+  <a class="brand" href="index.html"><img src="favicon.svg" alt="" width="38" height="38">Internship</a>
+  <button type="button" id="menu" aria-expanded="false" aria-controls="nav">Menu</button>
+  <nav id="nav" aria-label="Main">
+    <a href="openings.html">Openings</a>
+    <a href="companies.html">Companies</a>
+    <a href="programmes.html">Government schemes</a>
+    <a href="about.html">How it works</a>
+    <a href="openings.html?type=saved" class="savedlink">Saved <b id="savedcount"></b></a>
+  </nav>
+</header>
+<main id="main">
+<p id="notice" class="notice band" role="status" hidden></p>
+<section class="band">
+  <h1 class="page">Companies hiring now</h1>
+  <p id="count" aria-live="polite">Loading the latest list…</p>
+  <form class="search line" role="search" onsubmit="return false">
+    <label class="sr" for="q">Find a company</label>
+    <input id="q" type="search" placeholder="Find a company" autocomplete="off">
+  </form>
+  <ul id="companies" class="companies"></ul>
+</section>
+</main>
+<footer class="band">
+  <p>We collect these openings from employers and public sources. We don't run the hiring, and a listing here isn't an endorsement of the employer.</p>
+  <nav aria-label="Footer"><a href="openings.html">Openings</a><a href="companies.html">Companies</a><a href="programmes.html">Government schemes</a><a href="about.html">How it works</a><a href="about.html#privacy">Privacy</a></nav>
+</footer>
+<noscript><p class="band">Please turn on JavaScript to see the list.</p></noscript>
+<script src="js/common.js"></script>
+<script src="js/companies.js"></script>
+</body>
+</html>

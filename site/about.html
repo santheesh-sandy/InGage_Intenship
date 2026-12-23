@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How it works | Internship</title>
+<meta name="description" content="Where the openings come from, how often the list is updated, how to stay safe, and privacy.">
+<meta name="theme-color" content="#5a2350">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Figtree:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="band top">
+  <a class="brand" href="index.html"><img src="favicon.svg" alt="" width="38" height="38">Internship</a>
+  <button type="button" id="menu" aria-expanded="false" aria-controls="nav">Menu</button>
+  <nav id="nav" aria-label="Main">
+    <a href="openings.html">Openings</a>
+    <a href="companies.html">Companies</a>
+    <a href="programmes.html">Government schemes</a>
+    <a href="about.html">How it works</a>
+    <a href="openings.html?type=saved" class="savedlink">Saved <b id="savedcount"></b></a>
+  </nav>
+</header>
+<main id="main">
+<p id="notice" class="notice band" role="status" hidden></p>
+<section class="band">
+  <h1 class="page">How this list works</h1>
+  <div class="cols">
+    <div><h2>Where openings come from</h2><p>Every Friday morning we collect open internships from Unstop's public listings and from the job boards that companies publish themselves. We also add openings by hand, including fresher jobs and government notices.</p></div>
+    <div><h2>What we remove</h2><p>Each opening is listed once, even if it appears in more than one place. It disappears from the site after its last date, or when we see that the company has taken it down.</p></div>
+    <div><h2>What the tags mean</h2><p><strong>Seen open</strong> means it was accepting applications when we last checked. <strong>Check if open</strong> means we couldn't confirm that. Neither one is a check of the employer.</p></div>
+  </div>
+</section>
+<section class="band tint" id="updates" hidden>
+  <h2>Recent updates</h2>
+  <table><thead><tr><th>Date</th><th>Added</th><th>Closed</th><th>Open now</th></tr></thead><tbody id="log"></tbody></table>
+</section>
+<section class="band" id="safe">
+  <h2>Before you apply</h2>
+  <div class="cols">
+    <div><h3>Never pay to apply</h3><p>A real employer won't ask for a registration, training or security fee.</p></div>
+    <div><h3>Check the employer</h3><p>Look for the company's own website, and make sure the role is on it or that a real person there can confirm it.</p></div>
+    <div><h3>Protect your details</h3><p>Don't share an OTP, a bank PIN or a password with a recruiter. Share ID documents only after a written offer.</p></div>
+  </div>
+</section>
+<section class="band tint" id="privacy">
+  <h2>Privacy</h2>
+  <p class="lead">There are no accounts, and we don't ask for your details. Saved openings stay in your browser on this device. The list loads from Google Sheets and the lettering from Google Fonts, so Google receives your IP address, as it does on any site that uses them.</p>
+</section>
+</main>
+<footer class="band">
+  <p>We collect these openings from employers and public sources. We don't run the hiring, and a listing here isn't an endorsement of the employer.</p>
+  <nav aria-label="Footer"><a href="openings.html">Openings</a><a href="companies.html">Companies</a><a href="programmes.html">Government schemes</a><a href="about.html">How it works</a><a href="about.html#privacy">Privacy</a></nav>
+</footer>
+<noscript><p class="band">Please turn on JavaScript to see the list.</p></noscript>
+<script src="js/common.js"></script>
+<script src="js/about.js"></script>
+</body>
+</html>
